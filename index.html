@@ -524,6 +524,18 @@ async function recognize(){
   if(names.length&&!c.nameEdited){c.name=names.join('، ');$('#nm').value=c.name}
   refresh();toast(names.length?'تم التعرّف على الآيات':'لم أتعرّف على الآيات بوضوح')}
  catch(e){busy();console.error(e);const m=String(e&&(e.message||e.name)||e||'').slice(0,160);$('#ayNote').innerHTML='<b style="color:var(--cut)">تعذّر التعرّف</b> — المرحلة: '+esc(stage)+'<br><span dir="ltr" style="font-size:12px">['+esc(asrKind)+' · tjs 4.3.2] '+esc(m||'بدون تفاصيل')+'</span><br><span dir="ltr" style="font-size:12px">'+esc(navigator.userAgent.slice(0,140))+'</span>';toast('تعذّر التعرّف، التفاصيل تحت الزر')}}
+async function prep16(x){const c=new OfflineAudioContext(1,x.length,16000),b=c.createBuffer(1,x.length,16000);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;
+ const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=100;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4500;
+ const cp=c.createDynamicsCompressor();cp.threshold.value=-30;cp.ratio.value=4;cp.attack.value=.005;cp.release.value=.2;s.connect(hp);hp.connect(lp);lp.connect(cp);cp.connect(c.destination);s.start();
+ const y=(await c.startRendering()).getChannelData(0).slice();let p=0;for(const v of y)p=Math.max(p,Math.abs(v));if(p>0)for(let i=0;i<y.length;i++)y[i]=y[i]/p*.9;return y}
+function pieces(c,r,max){const ps=c.phrases.filter(p=>p[1]>r.s&&p[0]<r.e).map(p=>[Math.max(p[0],r.s),Math.min(p[1],r.e)]);const out=[];let a=null;
+ for(const p of ps){if(!a)a=[p[0],p[1]];else if(p[1]-a[0]<=max)a[1]=p[1];else{out.push(a);a=[p[0],p[1]]}}if(a)out.push(a);return out.length?out:[[r.s,r.e]]}
+async function asrRegion(asr,c,r,o){o=o||{};const segs=o.phr?pieces(c,r,o.phr):[[r.s,r.e]];const txt=[];
+ for(const [a,b] of segs){let x=await to16k(c.x.subarray(Math.max(0,Math.round((a-.2)*SR)),Math.round((b+.3)*SR)));if(o.pre)x=await prep16(x);
+  const res=await asr(x,Object.assign({chunk_length_s:30,stride_length_s:5},o.gen||{}));txt.push((res&&res.text)||'')}
+ return txt.join(' ')}
+window.safwaDbg={async run(o){o=o||{};await loadQ();const asr=await loadASR(o.kind||asrKind);const out=[];
+ for(const r of cur.regs.filter(r=>r.k==='s')){const t0=performance.now();const t=await asrRegion(asr,cur,r,o);const m=FIND(t);out.push({t:t.slice(0,300),m:m?ayLabel(m)+' '+m.conf.toFixed(2):null,s:Math.round((performance.now()-t0)/1000)})}return out}};
 $('#ayBtn').onclick=recognize;
 
 /* ---------- التشغيل ---------- */
