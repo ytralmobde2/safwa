@@ -187,7 +187,7 @@ nav a[aria-current=page]::before{content:"";position:absolute;top:-3px;inset-inl
    <div class="note" id="tAuto">تسليمة واحدة = ركعتان · يُكتشف العدد تلقائياً</div>
    <div class="note">سجدة التلاوة تُكتشف تلقائياً، تُحذف السجدة وتُوصل القراءة بعدها.</div>
   </div>
-  <div class="sec" id="aySec">
+  <div class="sec" id="aySec" hidden>
    <div class="row"><span class="lbl">الآيات المقروءة</span><button class="btn" id="ayBtn" disabled>تعرّف على الآيات</button></div>
    <div class="note" id="ayNote">يتعرّف على السورة والآيات من صوت الإمام. أول مرة يحمّل نموذجاً بحجم ١٠٠ ميجابايت تقريباً.</div>
    <ul class="aylist" id="ayList"></ul>
@@ -269,7 +269,7 @@ nav a[aria-current=page]::before{content:"";position:absolute;top:-3px;inset-inl
    <h3>١. التسجيل</h3><p>أضف تسجيل الصلاة كاملاً. يحلّل الموقع الصوت ويعرف الركعات وعدد التسليمات بنفسه، ثم يحذف التكبيرات والركوع والسجود والسكوت ويُبقي القراءة.</p>
    <h3>٢. خيارات القص</h3><p>«الافتراضي» يُبقي الفاتحة في الركعة الأولى فقط. «بدون الفاتحة» يُبقي السور فقط. «الفاتحة في الركعتين» يُبقيها دائماً. ويمكنك ضبط كل خيار بمفرده.</p>
    <h3>٣. سجدة التلاوة</h3><p>تُكتشف تلقائياً، فتُحذف السجدة وتُوصل القراءة بعدها مباشرة.</p>
-   <h3>التعرّف على الآيات</h3><p>زر «تعرّف على الآيات» يستمع لقراءة الإمام ويكتب السورة والآيات على كل مقطع، ويسمّي الملف بها. يعمل داخل جهازك، وأول مرة يحمّل نموذجاً بحجم ١٠٠ ميجابايت تقريباً. نموذج التعرّف من Tarteel، ونص المصحف من مشروع تنزيل (tanzil.net).</p>
+   <div hidden id="ayGuide"><h3>التعرّف على الآيات</h3><p>زر «تعرّف على الآيات» يستمع لقراءة الإمام ويكتب السورة والآيات على كل مقطع، ويسمّي الملف بها. يعمل داخل جهازك، وأول مرة يحمّل نموذجاً بحجم ١٠٠ ميجابايت تقريباً. نموذج التعرّف من Tarteel، ونص المصحف من مشروع تنزيل (tanzil.net).</p></div>
    <h3>٤. تحسين الصوت</h3><p>يخفف الطنين والأصوات المنخفضة ويوازن ارتفاع الصوت.</p>
    <h3>٥. المراجعة</h3><p>افتح «تفاصيل المقاطع وحدود القص» لترى الخط الزمني بالألوان. اضغط ▶ لسماع أي مقطع، وأوقف أي مقطع لا تريده.</p>
    <h3>٦. الحفظ</h3><p>«حفظ في مكتبتي» يحفظ التلاوة داخل متصفحك على هذا الجهاز، و«حفظ ومشاركة» يفتح لك نافذة المشاركة في جوالك لترسلها على واتساب أو تحفظها في الملفات.</p>
@@ -704,7 +704,7 @@ async function selfTest(echo){
   location.hash='record';await recognize();$('#aySec').scrollIntoView();toast('انتهى الاختبار — المتوقع: الضحى ١–١١ و الشرح ١–٨')}
  catch(e){toast('تعذّر تجهيز الاختبار: '+String(e&&e.message||e).slice(0,80))}}
 applyTheme();fillP();resetWork();renderM();
-if(location.hash==='#selftest'||location.hash==='#selftest-echo'){const e=location.hash==='#selftest-echo';history.replaceState(null,'',location.pathname);route();selfTest(e)}else route();
+if(false&&(location.hash==='#selftest'||location.hash==='#selftest-echo')){const e=location.hash==='#selftest-echo';history.replaceState(null,'',location.pathname);route();selfTest(e)}else route();
 dl();
 }
 </script>
