@@ -88,6 +88,7 @@ details.more>summary small{margin-inline-start:auto;color:var(--muted);font-weig
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:6px 0 4px}
 .legend i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-inline-end:5px}
 .regs{list-style:none;margin:6px 0 0;padding:0}
+.aylist{list-style:none;margin:8px 0 0;padding:0}.aylist li{padding:6px 0;border-bottom:1px solid var(--line);font-weight:600}.aylist li small{color:var(--muted);font-weight:400;margin-inline-start:6px}.ay{color:var(--accent);font-weight:600}
 .regs li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .regs .k{width:6px;align-self:stretch}
 .regs .m{flex:1}.regs .m small{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -186,6 +187,11 @@ nav a[aria-current=page]::before{content:"";position:absolute;top:-3px;inset-inl
    <div class="note" id="tAuto">تسليمة واحدة = ركعتان · يُكتشف العدد تلقائياً</div>
    <div class="note">سجدة التلاوة تُكتشف تلقائياً، تُحذف السجدة وتُوصل القراءة بعدها.</div>
   </div>
+  <div class="sec" id="aySec">
+   <div class="row"><span class="lbl">الآيات المقروءة</span><button class="btn" id="ayBtn" disabled>تعرّف على الآيات</button></div>
+   <div class="note" id="ayNote">يتعرّف على السورة والآيات من صوت الإمام. أول مرة يحمّل نموذجاً بحجم ١٠٠ ميجابايت تقريباً.</div>
+   <ul class="aylist" id="ayList"></ul>
+  </div>
   <div class="sec">
    <h3>خيارات القص</h3>
    <div class="chips" id="presets"><button data-p="def">الافتراضي</button><button data-p="nof">بدون الفاتحة</button><button data-p="both">الفاتحة في الركعتين</button></div>
@@ -263,6 +269,7 @@ nav a[aria-current=page]::before{content:"";position:absolute;top:-3px;inset-inl
    <h3>١. التسجيل</h3><p>أضف تسجيل الصلاة كاملاً. يحلّل الموقع الصوت ويعرف الركعات وعدد التسليمات بنفسه، ثم يحذف التكبيرات والركوع والسجود والسكوت ويُبقي القراءة.</p>
    <h3>٢. خيارات القص</h3><p>«الافتراضي» يُبقي الفاتحة في الركعة الأولى فقط. «بدون الفاتحة» يُبقي السور فقط. «الفاتحة في الركعتين» يُبقيها دائماً. ويمكنك ضبط كل خيار بمفرده.</p>
    <h3>٣. سجدة التلاوة</h3><p>تُكتشف تلقائياً، فتُحذف السجدة وتُوصل القراءة بعدها مباشرة.</p>
+   <h3>التعرّف على الآيات</h3><p>زر «تعرّف على الآيات» يستمع لقراءة الإمام ويكتب السورة والآيات على كل مقطع، ويسمّي الملف بها. يعمل داخل جهازك، وأول مرة يحمّل نموذجاً بحجم ١٠٠ ميجابايت تقريباً. نموذج التعرّف من Tarteel، ونص المصحف من مشروع تنزيل (tanzil.net).</p>
    <h3>٤. تحسين الصوت</h3><p>يخفف الطنين والأصوات المنخفضة ويوازن ارتفاع الصوت.</p>
    <h3>٥. المراجعة</h3><p>افتح «تفاصيل المقاطع وحدود القص» لترى الخط الزمني بالألوان. اضغط ▶ لسماع أي مقطع، وأوقف أي مقطع لا تريده.</p>
    <h3>٦. الحفظ</h3><p>«حفظ في مكتبتي» يحفظ التلاوة داخل متصفحك على هذا الجهاز، و«حفظ ومشاركة» يفتح لك نافذة المشاركة في جوالك لترسلها على واتساب أو تحفظها في الملفات.</p>
@@ -452,6 +459,63 @@ async function shareItem(it){const f=fileOf(it);
  catch(e){if(e&&e.name==='AbortError')return}
  download(it.name,it.blob,it.ext)}
 
+function makeAyahFinder(Q){
+ const norm=t=>t.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[^ء-ي\s]/g,' ').split(/\s+/).filter(Boolean);
+ const W=[],R=[],start=[];let k=0;
+ Q.counts.forEach((n,si)=>{for(let a=1;a<=n;a++){let ws=norm(Q.v[k++]);
+  if(a===1&&si!==0&&si!==8&&ws.slice(0,4).join(' ')==='بسم الله الرحمن الرحيم')ws=ws.slice(4);
+  start.push(W.length);for(const w of ws){W.push(w);R.push([si+1,a])}}});
+ const idx=new Map();W.forEach((w,i)=>{let l=idx.get(w);if(!l)idx.set(w,l=[]);l.push(i)});
+ const sim=(a,b)=>{if(a===b)return 1;const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 0;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return 1-d[m][n]/Math.max(m,n)};
+ return function find(text){
+  let t=norm(text);{const B=['بسم','الله','الرحمن','الرحيم'],h=t.slice(0,5);let n=0,last=-1;h.forEach((w,i)=>{if(B.some(x=>sim(x,w)>=.75)){n++;last=i}});if(n>=3)t=t.slice(last+1)}
+  if(t.length<3)return null;
+  const votes=new Map();
+  for(let i=0;i+1<t.length;i++){const l=idx.get(t[i]);if(!l||l.length>400)continue;
+   for(const p of l)if(W[p+1]===t[i+1]){const o=p-i;votes.set(o,(votes.get(o)||0)+1)}}
+  if(!votes.size)return null;
+  // تجميع الإزاحات المتقاربة
+  const off=[...votes.entries()].sort((a,b)=>a[0]-b[0]);let best=null;
+  for(let a=0;a<off.length;a++){let s=0,c=0;for(let b=a;b<off.length&&off[b][0]-off[a][0]<=Math.max(8,t.length*.25);b++){s+=off[b][1];c+=off[b][1]*off[b][0]}
+   if(!best||s>best.s)best={s,o:Math.round(c/s)}}
+  let o=best.o;const M=[];
+  for(let i=0;i<t.length;i++){const e=o+i,win=Math.max(6,Math.round(t.length*.2));let bp=-1,bs=0;
+   for(let p=Math.max(0,e-win);p<=Math.min(W.length-1,e+win);p++){const s=sim(t[i],W[p]);if(s>bs||(s===bs&&Math.abs(p-e)<Math.abs(bp-e))){bs=s;bp=p}}
+   if(bs>=.75&&(t[i].length>2||bs===1)){M.push([i,bp]);o=bp-i}}
+  if(!M.length)return null;
+  const d=M.map(m=>m[1]-m[0]).sort((x,y)=>x-y),med=d[d.length>>1];
+  const K=M.filter((m,j)=>{const dv=m[1]-m[0];if(Math.abs(dv-med)<=Math.max(4,t.length*.12))return true;return false});
+  // أطراف: تُقبل فقط إن كان لها جيران متطابقون
+  const ok=K.filter((m,j)=>{const nb=K.filter(q=>q!==m&&Math.abs(q[0]-m[0])<=3&&Math.abs((q[1]-q[0])-(m[1]-m[0]))<=2).length;return nb>=1||K.length<4});
+  const conf=ok.length/t.length;if(conf<.35||!ok.length)return null;
+  let lo=Infinity,hi=-1;for(const m of ok){lo=Math.min(lo,m[1]);hi=Math.max(hi,m[1])}
+  const a=R[lo],b=R[hi];return {sura:a[0],from:a[1],toSura:b[0],to:b[1],conf,name:Q.names[a[0]-1],name2:Q.names[b[0]-1]}}}
+const AR2=v=>String(v).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+let QP=null,ASRP=null,FIND=null;
+const loadQ=()=>QP||(QP=fetch('quran.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(q=>{FIND=makeAyahFinder(q);return q}).catch(e=>{QP=null;throw e}));
+const loadASR=()=>ASRP||(ASRP=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+ T.env.allowLocalModels=false;const seen={};
+ return T.pipeline('automatic-speech-recognition','aaqibhabib/whisper-base-ar-quran-onnx',{dtype:{encoder_model:'q8',decoder_model_merged:'q8'},
+  progress_callback:x=>{if(x.status==='progress'&&x.total){seen[x.file]=[x.loaded,x.total];let a=0,b=0;for(const k in seen){a+=seen[k][0];b+=seen[k][1]}busy('جاري تحميل نموذج التعرّف… '+AR2(Math.round(a/1048576))+' من '+AR2(Math.round(b/1048576))+' ميجابايت',a/b)}}})})().catch(e=>{ASRP=null;throw e}));
+async function to16k(x){const n=Math.ceil(x.length*16000/SR),c=new OfflineAudioContext(1,n,16000),b=c.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();return (await c.startRendering()).getChannelData(0)}
+const ayLabel=a=>a?(a.sura===a.toSura?a.name+' '+AR2(a.from)+(a.to!==a.from?'–'+AR2(a.to):''):a.name+' '+AR2(a.from)+' – '+a.name2+' '+AR2(a.to)):'لم يُتعرّف عليها';
+async function recognize(){
+ if(!cur)return;const c=cur;
+ try{busy('جاري تجهيز نص المصحف…',.05);await loadQ();
+  busy('جاري تحميل نموذج التعرّف…',.1);const asr=await loadASR();
+  const S2=c.regs.filter(r=>r.k==='s');let i=0;
+  for(const r of S2){i++;busy('جاري التعرّف على المقطع '+AR2(i)+' من '+AR2(S2.length)+'…',i/(S2.length+1));await sleep(30);
+   const x=await to16k(c.x.subarray(Math.max(0,Math.round((r.s-.2)*SR)),Math.round((r.e+.3)*SR)));
+   const o=await asr(x,{chunk_length_s:30,stride_length_s:5});r.txt=(o&&o.text)||'';r.ay=FIND(r.txt)}
+  c.regs.filter(r=>r.k!=='s').forEach(r=>r.ay={sura:1,from:1,to:7,toSura:1,name:'الفاتحة'});
+  busy();if(cur!==c)return;
+  const names=[];c.regs.filter(r=>r.k==='s'&&r.ay).forEach(r=>{const l=ayLabel(r.ay);if(!names.includes(l))names.push(l)});
+  if(names.length&&!c.nameEdited){c.name=names.join('، ');$('#nm').value=c.name}
+  refresh();toast(names.length?'تم التعرّف على الآيات':'لم أتعرّف على الآيات بوضوح')}
+ catch(e){busy();toast('تعذّر التعرّف: تأكد من الاتصال بالإنترنت');console.error(e)}}
+$('#ayBtn').onclick=recognize;
+
 /* ---------- التشغيل ---------- */
 const au=new Audio();au.setAttribute('playsinline','');au.preload='auto';let auUrl=null,silent=null;
 function unlock(){try{if(!silent)silent=URL.createObjectURL(wav(new Float32Array(2400),SR));if(!auUrl){au.src=silent;au.play().catch(()=>{})}}catch(e){}}
@@ -483,7 +547,7 @@ async function next(){
   cur={name:S.naming==='date'?dateName(d):baseName(f),x,dur:x.length/SR,db:frames(x),taslims:S.taslims,auto:S.autoT,o:Object.fromEntries(OPTS.map(([k])=>[k,S[k]])),echo:S.echo};
   analyze(cur);busy();showCur()}
  catch(e){busy();$('#status').textContent='تعذّر فتح «'+f.name+'». جرّب ملف mp3 أو m4a آخر.';cur=null;next()}}
-function resetWork(){$('#nm').value='';$('#nm').disabled=true;['#sOrig','#sKeep','#sDel'].forEach(s=>$(s).textContent='—');$('#wState').textContent='بانتظار التسجيل';$('#detHint').textContent='بعد إضافة تسجيل';$('#regs').innerHTML='';['#prev','#saveLib','#saveDl'].forEach(s=>$(s).disabled=true);renderOpts();const c=$('#wave');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function resetWork(){$('#ayList').innerHTML='';$('#ayBtn').disabled=true;$('#ayBtn').textContent='تعرّف على الآيات';$('#nm').value='';$('#nm').disabled=true;['#sOrig','#sKeep','#sDel'].forEach(s=>$(s).textContent='—');$('#wState').textContent='بانتظار التسجيل';$('#detHint').textContent='بعد إضافة تسجيل';$('#regs').innerHTML='';['#prev','#saveLib','#saveDl'].forEach(s=>$(s).disabled=true);renderOpts();const c=$('#wave');c.getContext('2d').clearRect(0,0,c.width,c.height)}
 function showCur(){$('#nm').disabled=false;$('#nm').value=cur.name;$('#ech').value=cur.echo;$('#wState').textContent='جاهز';refresh();$('#work').scrollIntoView({behavior:'smooth',block:'start'})}
 function renderOpts(){const o=cur?cur.o:S;
  $('#opts').innerHTML=OPTS.map(([k,l])=>`<label class="opt"><input type="checkbox" data-o="${k}" ${o[k]?'checked':''}>${l}</label>`).join('');
@@ -495,8 +559,11 @@ function refresh(){
  $('#sOrig').textContent=fmt(cur.dur);$('#sKeep').textContent=fmt(keep);$('#sDel').textContent=fmt(cur.dur-keep);
  $('#detHint').textContent=cur.regs.length+' مقاطع';
  const kn={f:'الفاتحة',a:'آمين',s:'السورة'},kc={f:'--fatiha',a:'--faint',s:'--accent'};
- $('#regs').innerHTML=cur.regs.length?cur.regs.map((r,i)=>`<li class="${r.on?'':'off'}"><span class="k" style="background:var(${kc[r.k]})"></span><button class="play" data-play="${i}" aria-label="استماع">▶</button><span class="m">الركعة ${ord[r.r]||r.r+1} · ${kn[r.k]}<small>من <bdi>${fmt(r.s)}</bdi> إلى <bdi>${fmt(r.e)}</bdi> · المدة <bdi>${fmt(r.e-r.s)}</bdi></small></span><input type="checkbox" class="chk" data-on="${i}" ${r.on?'checked':''} aria-label="إبقاء المقطع"></li>`).join(''):'<li>لم يُعثر على قراءة واضحة. جرّب تقليل «أقل مدة لمقطع قراءة» من الإعدادات المتقدمة.</li>';
- ['#prev','#saveLib','#saveDl'].forEach(s=>$(s).disabled=!keep);draw()}
+ $('#regs').innerHTML=cur.regs.length?cur.regs.map((r,i)=>`<li class="${r.on?'':'off'}"><span class="k" style="background:var(${kc[r.k]})"></span><button class="play" data-play="${i}" aria-label="استماع">▶</button><span class="m">الركعة ${ord[r.r]||r.r+1} · ${kn[r.k]}${r.k==='s'&&r.ay!==undefined?' · <span class="ay">'+esc(ayLabel(r.ay))+'</span>':''}<small>من <bdi>${fmt(r.s)}</bdi> إلى <bdi>${fmt(r.e)}</bdi> · المدة <bdi>${fmt(r.e-r.s)}</bdi></small></span><input type="checkbox" class="chk" data-on="${i}" ${r.on?'checked':''} aria-label="إبقاء المقطع"></li>`).join(''):'<li>لم يُعثر على قراءة واضحة. جرّب تقليل «أقل مدة لمقطع قراءة» من الإعدادات المتقدمة.</li>';
+ ['#prev','#saveLib','#saveDl'].forEach(s=>$(s).disabled=!keep);$('#ayBtn').disabled=!cur.regs.some(r=>r.k==='s');
+ const done=cur.regs.some(r=>r.ay!==undefined);$('#ayBtn').textContent=done?'إعادة التعرّف':'تعرّف على الآيات';
+ $('#ayList').innerHTML=done?cur.regs.filter(r=>r.k==='s').map(r=>`<li><span class="ay">${esc(ayLabel(r.ay))}</span><small>الركعة ${ord[r.r]||r.r+1}</small></li>`).join(''):'';
+ draw()}
 function draw(){
  const cv=$('#wave');if(!cur)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
  const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
@@ -514,7 +581,7 @@ const dz=$('#drop');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files)});
-$('#nm').oninput=e=>{if(cur)cur.name=e.target.value};
+$('#nm').oninput=e=>{if(cur){cur.name=e.target.value;cur.nameEdited=true}};
 $('#ech').onchange=e=>{if(cur)cur.echo=e.target.value};
 const setT=v=>{if(!cur)return;cur.auto=false;cur.taslims=Math.max(1,Math.min(20,v));group(cur);refresh()};
 $('#tMinus').onclick=()=>setT(cur.taslims-1);$('#tPlus').onclick=()=>setT(cur.taslims+1);
