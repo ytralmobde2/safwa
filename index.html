@@ -672,7 +672,20 @@ $('#themeBtn').onclick=()=>setTheme(document.body.classList.contains('isdark')?'
 $('#thSeg').onclick=e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.v)};
 mq.addEventListener&&mq.addEventListener('change',applyTheme);
 $('#reset').onclick=()=>{const th=S.theme;S={...DEF,theme:th};saveS();fillP();if(!cur)renderOpts();toast('استُعيدت الإعدادات الافتراضية')};
-applyTheme();fillP();resetWork();renderM();route();dl();
+async function selfTest(echo){
+ try{toast('جاري تجهيز تسجيل الاختبار…');const base='https://download.quranicaudio.com/quran/mishaari_raashid_al_3afaasee/',ctx=new OfflineAudioContext(1,1,SR);
+  const get=async n=>{const ab=await (await fetch(base+n+'.mp3')).arrayBuffer();return (await ctx.decodeAudioData(ab)).getChannelData(0)};
+  const [f,d,sh]=await Promise.all([get('001'),get('093'),get('094')]);const sil=t=>new Float32Array(Math.round(t*SR));
+  const parts=[sil(3),f,sil(4),d,sil(45),f,sil(4),sh,sil(25)];const n=parts.reduce((a,p)=>a+p.length,0);let x=new Float32Array(n),o=0;for(const p of parts){x.set(p,o);o+=p.length}
+  if(echo){const L=Math.round(1.8*SR),c2=new OfflineAudioContext(1,n,SR),b=c2.createBuffer(1,n,SR);b.copyToChannel(x,0);const ir=c2.createBuffer(1,L,SR),ch=ir.getChannelData(0);for(let i=0;i<L;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/L,3);
+   const src=c2.createBufferSource();src.buffer=b;const cv=c2.createConvolver();cv.buffer=ir;const g=c2.createGain();g.gain.value=.6;src.connect(c2.destination);src.connect(cv);cv.connect(g);g.connect(c2.destination);src.start();x=(await c2.startRendering()).getChannelData(0).slice();let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));for(let i=0;i<n;i++)x[i]=x[i]/pk*.8+(Math.random()-.5)*.02}
+  addFiles([new File([wav(x,SR)],echo?'اختبار بصدى.wav':'اختبار نظيف.wav',{type:'audio/wav'})]);
+  await new Promise(r=>{const t=setInterval(()=>{if(cur&&$('#wState').textContent==='جاهز'){clearInterval(t);r()}},300)});
+  location.hash='record';await recognize();$('#aySec').scrollIntoView();toast('انتهى الاختبار — المتوقع: الضحى ١–١١ و الشرح ١–٨')}
+ catch(e){toast('تعذّر تجهيز الاختبار: '+String(e&&e.message||e).slice(0,80))}}
+applyTheme();fillP();resetWork();renderM();
+if(location.hash==='#selftest'||location.hash==='#selftest-echo'){const e=location.hash==='#selftest-echo';history.replaceState(null,'',location.pathname);route();selfTest(e)}else route();
+dl();
 }
 </script>
 </body>
