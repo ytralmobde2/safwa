@@ -528,7 +528,7 @@ async function recognize(){
   if(names.length&&!c.nameEdited){c.name=names.join('، ');$('#nm').value=c.name}
   refresh();toast(names.length?'تم التعرّف على الآيات':'لم أتعرّف على الآيات بوضوح')}
  catch(e){busy();console.error(e);const m=String(e&&(e.message||e.name)||e||'').slice(0,160);$('#ayNote').innerHTML='<b style="color:var(--cut)">تعذّر التعرّف</b> — المرحلة: '+esc(stage)+'<br><span dir="ltr" style="font-size:12px">['+esc(asrKind)+' · tjs 4.3.2] '+esc(m||'بدون تفاصيل')+'</span><br><span dir="ltr" style="font-size:12px">'+esc(navigator.userAgent.slice(0,140))+'</span>';toast('تعذّر التعرّف، التفاصيل تحت الزر')}}
-const ASRO={phr:12,pre:true,gen:{no_repeat_ngram_size:4}};
+const ASRO={phr:12,pre:true};
 async function prep16(x){const c=new OfflineAudioContext(1,x.length,16000),b=c.createBuffer(1,x.length,16000);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;
  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=100;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;
  const cp=c.createDynamicsCompressor();cp.threshold.value=-30;cp.ratio.value=4;cp.attack.value=.005;cp.release.value=.2;s.connect(hp);hp.connect(lp);lp.connect(cp);cp.connect(c.destination);s.start();
