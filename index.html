@@ -495,8 +495,8 @@ const AR2=v=>String(v).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 let QP=null,ASRP=null,FIND=null;
 const loadQ=()=>QP||(QP=fetch('quran.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(q=>{FIND=makeAyahFinder(q);return q}).catch(e=>{QP=null;throw e}));
 const ASRK={q8:['aaqibhabib/whisper-base-ar-quran-onnx',{encoder_model:'q8',decoder_model_merged:'q8'}],q4:['iqbalaesthetic/Basira',{encoder_model:'q8',decoder_model_merged:'q4'}]};
-let asrKind=(()=>{try{return localStorage.getItem('safwa-asr')||'q8'}catch(e){return 'q8'}})();const ASRC={};
-const loadASR=k=>ASRC[k]||(ASRC[k]=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+let asrKind=(()=>{try{return localStorage.getItem('safwa-asr2')||'q8'}catch(e){return 'q8'}})();const ASRC={};
+const loadASR=k=>ASRC[k]||(ASRC[k]=(async()=>{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2');
  T.env.allowLocalModels=false;const seen={};
  return T.pipeline('automatic-speech-recognition',ASRK[k][0],{dtype:ASRK[k][1],
   progress_callback:x=>{if(x.status==='progress'&&x.total){seen[x.file]=[x.loaded,x.total];let a=0,b=0;for(const f in seen){a+=seen[f][0];b+=seen[f][1]}busy('جاري تحميل نموذج التعرّف… '+AR2(Math.round(a/1048576))+' من '+AR2(Math.round(b/1048576))+' ميجابايت',a/b)}}})})().catch(e=>{delete ASRC[k];throw e}));
@@ -517,13 +517,13 @@ async function recognize(){
      const x=await to16k(c.x.subarray(Math.max(0,Math.round((r.s-.2)*SR)),Math.round((r.e+.3)*SR)));
      const o=await asr(x,{chunk_length_s:30,stride_length_s:5});r.txt=(o&&o.text)||'';r.ay=FIND(r.txt)}
     break}
-   catch(e){if(attempt===0&&asrKind==='q8'&&stage==='التعرّف'){asrKind='q4';try{localStorage.setItem('safwa-asr','q4')}catch(_){}busy('متصفحك يحتاج نسخة أخرى من النموذج، جاري تحميلها…',.1);await sleep(50);continue}throw e}}
+   catch(e){if(attempt===0&&asrKind==='q8'&&stage==='التعرّف'){asrKind='q4';try{localStorage.setItem('safwa-asr2','q4')}catch(_){}busy('متصفحك يحتاج نسخة أخرى من النموذج، جاري تحميلها…',.1);await sleep(50);continue}throw e}}
   c.regs.filter(r=>r.k!=='s').forEach(r=>r.ay={sura:1,from:1,to:7,toSura:1,name:'الفاتحة'});
   busy();if(cur!==c)return;
   const names=[];rakAy(c).forEach(x=>{if(x.ay){const l=ayLabel(x.ay);if(!names.includes(l))names.push(l)}});
   if(names.length&&!c.nameEdited){c.name=names.join('، ');$('#nm').value=c.name}
   refresh();toast(names.length?'تم التعرّف على الآيات':'لم أتعرّف على الآيات بوضوح')}
- catch(e){busy();console.error(e);const m=String(e&&(e.message||e.name)||e||'').slice(0,160);$('#ayNote').innerHTML='<b style="color:var(--cut)">تعذّر التعرّف</b> — المرحلة: '+esc(stage)+'<br><span dir="ltr" style="font-size:12px">'+esc(m||'بدون تفاصيل')+'</span><br><span dir="ltr" style="font-size:12px">'+esc(navigator.userAgent.slice(0,140))+'</span>';toast('تعذّر التعرّف، التفاصيل تحت الزر')}}
+ catch(e){busy();console.error(e);const m=String(e&&(e.message||e.name)||e||'').slice(0,160);$('#ayNote').innerHTML='<b style="color:var(--cut)">تعذّر التعرّف</b> — المرحلة: '+esc(stage)+'<br><span dir="ltr" style="font-size:12px">['+esc(asrKind)+' · tjs 4.3.2] '+esc(m||'بدون تفاصيل')+'</span><br><span dir="ltr" style="font-size:12px">'+esc(navigator.userAgent.slice(0,140))+'</span>';toast('تعذّر التعرّف، التفاصيل تحت الزر')}}
 $('#ayBtn').onclick=recognize;
 
 /* ---------- التشغيل ---------- */
