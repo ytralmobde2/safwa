@@ -503,7 +503,7 @@ const loadASR=k=>ASRC[k]||(ASRC[k]=(async()=>{const T=await import('https://cdn.
 async function to16k(x){const n=Math.ceil(x.length*16000/SR),c=new OfflineAudioContext(1,n,16000),b=c.createBuffer(1,x.length,SR);b.copyToChannel(x,0);const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start();return (await c.startRendering()).getChannelData(0)}
 const ayLabel=a=>a?(a.sura===a.toSura?a.name+' '+AR2(a.from)+(a.to!==a.from?'–'+AR2(a.to):''):a.name+' '+AR2(a.from)+' – '+a.name2+' '+AR2(a.to)):'لم يُتعرّف عليها';
 function rakAy(c){const out=[];const rk=[...new Set(c.regs.filter(r=>r.k==='s').map(r=>r.r))];
- for(const k of rk){const A=c.regs.filter(r=>r.k==='s'&&r.r===k&&r.ay).map(r=>r.ay);if(!A.length){out.push({r:k,ay:null});continue}
+ for(const k of rk){const A=c.regs.filter(r=>r.k==='s'&&r.r===k&&r.ay).map(r=>r.ay);if(!A.length){out.push({r:k,ay:null,txt:c.regs.filter(r=>r.k==='s'&&r.r===k).map(r=>r.txt||'').join(' ').trim()});continue}
   const f=A[0],l=A[A.length-1];out.push({r:k,ay:{sura:f.sura,from:A.filter(a=>a.sura===f.sura).reduce((m,a)=>Math.min(m,a.from),1e9),toSura:l.toSura,to:A.filter(a=>a.toSura===l.toSura).reduce((m,a)=>Math.max(m,a.to),0),name:f.name,name2:l.name2}})}
  return out}
 async function recognize(){
@@ -572,7 +572,7 @@ function refresh(){
  $('#regs').innerHTML=cur.regs.length?cur.regs.map((r,i)=>`<li class="${r.on?'':'off'}"><span class="k" style="background:var(${kc[r.k]})"></span><button class="play" data-play="${i}" aria-label="استماع">▶</button><span class="m">الركعة ${ord[r.r]||r.r+1} · ${kn[r.k]}${r.k==='s'&&r.ay!==undefined?' · <span class="ay">'+esc(ayLabel(r.ay))+'</span>':''}<small>من <bdi>${fmt(r.s)}</bdi> إلى <bdi>${fmt(r.e)}</bdi> · المدة <bdi>${fmt(r.e-r.s)}</bdi></small></span><input type="checkbox" class="chk" data-on="${i}" ${r.on?'checked':''} aria-label="إبقاء المقطع"></li>`).join(''):'<li>لم يُعثر على قراءة واضحة. جرّب تقليل «أقل مدة لمقطع قراءة» من الإعدادات المتقدمة.</li>';
  ['#prev','#saveLib','#saveDl'].forEach(s=>$(s).disabled=!keep);$('#ayBtn').disabled=!cur.regs.some(r=>r.k==='s');
  const done=cur.regs.some(r=>r.ay!==undefined);$('#ayBtn').textContent=done?'إعادة التعرّف':'تعرّف على الآيات';
- $('#ayList').innerHTML=done?rakAy(cur).map(x=>`<li><span class="ay">${esc(ayLabel(x.ay))}</span><small>الركعة ${ord[x.r]||x.r+1}</small></li>`).join(''):'';
+ $('#ayList').innerHTML=done?rakAy(cur).map(x=>`<li><span class="ay">${esc(ayLabel(x.ay))}</span><small>الركعة ${ord[x.r]||x.r+1}</small>${x.ay?'':`<div class="note">سمع النموذج: «${esc((x.txt||'').slice(0,160))||'لا شيء'}»</div>`}</li>`).join(''):'';
  draw()}
 function draw(){
  const cv=$('#wave');if(!cur)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
